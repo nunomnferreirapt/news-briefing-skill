@@ -96,6 +96,12 @@ Then type `/news-briefing` (or `/news-briefing:news-briefing` if another skill a
 - **Every later run** updates the same link. Open it on your phone, tap Read, Like or Skip, ask questions under a story, and pick the next long-view question if you want to. The next run reads all of it.
 - **Settings** stay yours: edit `news-briefing/settings.md` and `news-briefing/sources.md` at any time. To add or drop an essay writer, edit the Worth reading table in `sources.md`. To have a single piece judged without following its publisher, paste the link under "Inbox" in `sources.md` (or in Discuss): the next edition reads it whole and puts it first if it qualifies.
 
+## Three things to try
+
+1. `/news-briefing` in an empty folder: it asks who you are and what you follow, then makes your first edition.
+2. "Run the briefing, and make the long view about the question I picked on the page."
+3. "Add a writer to Worth reading" or "less of the polls from now on": the next edition follows it.
+
 ## Optional parts
 
 - **A local section.** One scene you follow closely, such as a city's startup scene: funding rounds, offices opening, senior hires, rankings, and events in the next five weeks.
@@ -114,6 +120,22 @@ What to expect:
 - **Cost:** a full edition every day, with four research agents, plus the second model's calls if you set one.
 
 To remove it, ask Claude Code to "uninstall the nightly run" (it runs `news-briefing-nightly-uninstall`).
+
+## What it runs, sends and fetches
+
+- **Runs:** the plugin's own commands (`news-briefing-build`, `news-briefing-tally`, `news-briefing-render`, `news-briefing-second`, `news-briefing-setup`, and the nightly installer and uninstaller): Python and shell scripts, plus one Node script for the render check. They need nothing beyond Python and Node themselves and install nothing. `news-briefing-second` runs the second-model command you wrote in `settings.md`, if you set one. There are no hooks and no MCP server.
+- **Fetches:** Claude searches the web and reads public news pages and essays. `build.py` opens each story's page and downloads its photo from that page or from the image server it points to. No code is downloaded.
+- **Sends:** to Anthropic, the same as any Claude Code session. The page is published as a private Artifact in your own claude.ai account, and it saves there what you do on it: which stories you open and for how long, your Read, Like and Skip taps, your Discuss messages, and the long-view question you pick. To a second model, only if you set one: public news text, essay text, your one-line reader description, the names and scope of your sections, and the long-view question. Nothing is sent to me.
+- **Writes:** only in the `news-briefing/` folder of the project you run it from.
+- **Only if you install the nightly run:** one file, `~/Library/LaunchAgents/local.news-briefing.<folder>.plist`, which starts Claude Code (`claude -p`) once a day and keeps the Mac awake while it runs, for up to two hours. Nobody is there to answer questions, so that run works from a fixed list of what it may do (`--permission-mode dontAsk`): search and read the web; read your briefing folder and Claude Code's plugin folder (`~/.claude/plugins/`); edit files only in `news-briefing/state/` and `news-briefing/out/`; and run the plugin's four build commands plus `ls` and `mkdir`. The build command writes the page to `news-briefing/site/` and thumbnails to `news-briefing/cache/`, and `news-briefing-second` runs your second-model command. Anything else is refused without asking, except what your own Claude Code settings already allow. It changes no Claude Code settings file, and the uninstaller removes the launchd file.
+
+[PRIVACY.md](PRIVACY.md) has the same in full.
+
+## When something goes wrong
+
+- **The page did not change after a run:** the run stops before publishing when the render check fails. Ask Claude Code what the check reported, or type `/news-briefing publish` to publish the newest build.
+- **The nightly run did nothing:** read `news-briefing/out/nightly.log`, and `news-briefing/state/nightly-runs.md` for the one-line reason. The Mac must be on at that time. If the log says `claude` was not found, ask Claude Code to "install the nightly run" again from your briefing folder.
+- **The second model fails:** every step still runs on Claude alone, and the page says so. Copy the second-model command from `settings.md` and run it on its own in Terminal.
 
 ## Update and uninstall
 
