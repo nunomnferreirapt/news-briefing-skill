@@ -61,6 +61,25 @@ def test_check_splits_and_framing():
     assert build.check(_story(coverage={"splits": [sp], "framing": [{"source": "A", "leads_with": "x"}, {"source": "B", "leads_with": "y"}]})) == []
 
 
+
+def test_check_perspectives():
+    a = {"who": "A", "says": "wants x", "source": "S1"}
+    b = {"who": "B", "says": "wants y", "source": "S2"}
+    gone = {"who": "C", "says": "has not spoken", "absent": True}
+    assert build.check(_story(perspectives=[a, b, gone])) == []
+    assert "s: perspectives needs 2 to 4 actors, or none" in build.check(_story(perspectives=[a]))
+    assert "s: perspectives needs 2 to 4 actors, or none" in build.check(_story(perspectives=[a, b, a, b, a]))
+    assert "s: each perspective needs who and says" in build.check(_story(perspectives=[a, {"who": "B", "source": "S"}]))
+    assert "s: at most one perspective marked absent" in build.check(_story(perspectives=[a, gone, gone]))
+    assert "s: a perspective that is in the coverage names its source" in build.check(_story(perspectives=[a, {"who": "B", "says": "y"}]))
+    framing = [{"source": "A", "leads_with": "x"}, {"source": "B", "leads_with": "y"}]
+    assert build.check(_story(perspectives=[a, b], coverage={"framing": framing})) == ["s: perspectives replaces framing; keep one"]
+
+
+def test_check_second_slant_needs_note_and_answer():
+    assert build.check(_story(second_slant={"note": "leans", "answer": "kept"})) == []
+    assert build.check(_story(second_slant={"note": "leans"})) == ["s: second_slant needs note and answer"]
+
 def test_check_voices_quotes_word_for_word(tmp_path, monkeypatch):
     monkeypatch.setattr(build, "LV_TEXTS", tmp_path)
     monkeypatch.setattr(build, "DATA", tmp_path)
@@ -162,3 +181,28 @@ def test_local_section_carries_career_reading_after_worth_reading(offline_build,
     result = subprocess.run(["node", str(build.SKILL / "scripts" / "check_render.js"), str(out)], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout
     assert "career reading: 1 pieces" in result.stdout
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_render_check_shows_perspectives_objection_and_slant(offline_build, monkeypatch):
+    path, out = offline_build
+    edition = json.loads(path.read_text())
+    story = edition["sections"][0]["stories"][0]
+    story["perspectives"] = [{"who": "The council", "what": "the EU governments", "says": "It wants the package adopted this week.", "source": "Eunews"},
+                             {"who": "The holdout", "says": "It has not said what it would accept.", "absent": True}]
+    story["second_agrees"] = True
+    story["second_objection"] = "The read ignores that the holdout can still veto the package."
+    story["second_slant"] = {"note": "Only the council's side is quoted.", "answer": "fixed: the holdout now has a card."}
+    path.write_text(json.dumps(edition))
+    monkeypatch.setattr("sys.argv", ["build.py", str(path)])
+    build.main()
+    check = build.SKILL / "scripts" / "check_render.js"
+    result = subprocess.run(["node", str(check), str(out)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout
+    assert "perspectives: 2 stories | second editor objections: 1 | slant notes: 1" in result.stdout
+    html = out.read_text()  # a page that forgets to draw what each actor says must fail the check
+    assert html.count("pv.says))) : null") == 1
+    out.write_text(html.replace("pv.says))) : null", "null))) : null"))
+    result = subprocess.run(["node", str(check), str(out)], capture_output=True, text=True)
+    assert result.returncode == 1
+    assert "STORY PROBLEM eu-22nd-sanctions not on its sheet" in result.stdout

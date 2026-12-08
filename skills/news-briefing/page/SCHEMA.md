@@ -74,7 +74,7 @@ One JSON file per edition, `state/editions/YYYY-MM-DD.json` (a second edition on
   "key": { "value": "190+", "label": "countries, no agreement" },   // the one fact in large type; null if none fits
   "summary": "Two or three short sentences a reader can stop after.",
   "what_happened": "Shown as 'The detail': only facts the summary does not give (other actors, figures, dates, next steps), from pages read this run. No number or phrase from the summary again. Empty when there is nothing to add.",
-  "why_it_matters": "Shown as 'Background and reactions': what led here and named reactions, sourced. No judgement on importance; the stakes live in my_read only. Empty when there is nothing to add.",
+  "why_it_matters": "Shown as 'Background and reactions' ('Background' when the story has perspectives): what led here and named reactions, sourced. No judgement on importance; the stakes live in my_read only. Empty when there is nothing to add.",
   "my_read": "The so what: Claude's position on what this changes, for whom, and what would prove it wrong. Shown under the summary, above the facts, labelled as Claude's read.",
   "for_you": null,                         // local section stories, only with a search block: the signal for the reader's search, from the sources; shown as "For your search"
   "watch": false,                          // local section stories: true when the company is on the search block's watch list
@@ -85,11 +85,14 @@ One JSON file per edition, `state/editions/YYYY-MM-DD.json` (a second edition on
     "kinds": ["public broadcaster", "wire agency"],
     "countries": ["NL", "UK", "TR"],
     "splits": [],                          // 0 to 3: [{ "topic": "casualties", "a": { "source": "Reuters via Defense News", "says": "ten injured" }, "b": { "source": "Al Jazeera", "says": "one dead" } }]. Older editions carry one "split"; the page reads both.
-    "framing": [],                         // 0, or 2 to 4 outlets that agree on the facts but lead with different angles: [{ "source": "Euronews", "leads_with": "the EU hit by new US tariffs" }]
+    "framing": [],                         // older editions only (the page still shows it): replaced by "perspectives" below
     "blind_spot": null                     // or one line: who is not covering it, e.g. "Only Dutch outlets so far"
   },
+  "perspectives": [],                      // 0, or 2 to 4 actors: [{ "who": "VVD", "what": "liberal-conservative party, in the coalition", "says": "What it wants or how it reads the result, one or two sentences from a page read this run", "source": "DutchNews" }]. At most one with "absent": true and no source: a side the coverage does not carry; "says" then tells what is known of its position, or that it has not spoken. Shown as "Perspectives".
   "second_differs": null,                  // or { "note": "<= 25 words", "would_change_mind": "the evidence that would settle it" }: the second editor's read, shown right under Claude's So what
-  "second_agrees": false,                  // true when the second editor's draft check answered READ AGREE for this story; shown as one line under the So what
+  "second_agrees": false,                  // true when the second editor's draft check answered READ AGREE for this story
+  "second_objection": null,                // with second_agrees: the second editor's strongest objection to Claude's read, in its own words (<= 25 words); shown as "<second editor> agrees, with one objection"
+  "second_slant": null,                    // or { "note": "the second editor's SLANT line, its own words", "answer": "what Claude changed, or why it kept the text" }; shown under the So what
   "sources": [
     { "name": "NOS", "url": "https://...", "kind": "public broadcaster", "country": "NL", "basis": "read" }
   ]
@@ -97,8 +100,9 @@ One JSON file per edition, `state/editions/YYYY-MM-DD.json` (a second edition on
 ```
 
 - `coverage.kinds` and `countries` come from the sources actually used, looked up in `sources.md`. The page counts them.
-- The page has two kinds of difference, kept apart. The AIs: `my_read` and `second_differs` sit together under the summary. The sources: "How the sources differ" after the facts, with the coverage chips, the `splits`, the `framing` and the `blind_spot`.
-- A split only when two named sources state different facts or readings of the same point. Different emphasis is not a split: that is `framing`, one line per outlet on what it leads with, only when the angles really differ.
+- The page has two kinds of difference, kept apart. The AIs: `my_read` with the second editor's `second_differs`, or its `second_objection` where it agrees, and its `second_slant` note sit together under the summary. The sources: "How the sources differ" after the facts, with the coverage chips, the `splits` and the `blind_spot`.
+- A split only when two named sources state different facts or readings of the same point. Different emphasis is not a split.
+- `perspectives`: one card per actor, not per outlet. An actor is a party, a government, a company, an institution, or a named analyst whose reading of the result differs. With perspectives on a story, `why_it_matters` carries the background only (the page labels it "Background"); the reactions live in the cards. `build.py` refuses a story with both perspectives and framing.
 - `build.py` prints a SCHEMA line when `what_happened` or `why_it_matters` shares two or more numbers (years aside) or six words in a row with the summary, or when `my_read` copies six words in a row from it.
 - `basis`: `read` (the page was read this run), `digest` (known only through a digest or newsletter), `headline` (headline or listing only).
 

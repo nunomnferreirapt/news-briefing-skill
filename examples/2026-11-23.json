@@ -156,6 +156,26 @@
       },
       "blind_spot": null
      },
+     "perspectives": [
+      {
+       "who": "Russia",
+       "what": "Foreign Ministry, after summoning Estonia's envoy",
+       "says": "Estonia's \"provocative and extremely dangerous actions are on the verge of triggering open war with Russia\": it accuses Tallinn of letting Ukrainian drones use its airspace, obstructing Russian cargo ships in the Baltic and banning the transit of Russian and Belarusian grain.",
+       "source": "Al Jazeera"
+      },
+      {
+       "who": "Estonia",
+       "what": "Foreign Ministry; NATO and EU member on Russia's border",
+       "says": "\"Estonia has never allowed, and will never allow, its territory to be used for military operations by another country.\" It closes its crossings with Russia from 1 December after accusing Russian security services of an attempted arson attack on a defence company.",
+       "source": "RTÉ (AFP)"
+      },
+      {
+       "who": "NATO",
+       "what": "the alliance, as Poland's deputy defence minister reported it after the meeting in Brussels",
+       "says": "Its answer to the missiles that landed in Poland is an AWACS early-warning aircraft, which Poland says gives deeper operational awareness and lets it respond better to this kind of threat.",
+       "source": "NBC News (Reuters)"
+      }
+     ],
      "sources": [
       {
        "name": "Al Jazeera",

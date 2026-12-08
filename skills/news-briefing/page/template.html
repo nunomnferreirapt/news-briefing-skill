@@ -135,6 +135,15 @@ td:first-child{white-space:nowrap;font-weight:500}
 .framing b{font-weight:600;margin-right:6px}
 .differ .blind{font-size:.9rem;color:var(--muted)}
 .differ .blind b{color:var(--fg);font-weight:600}
+.persp{display:flex;flex-direction:column;gap:8px}
+.pv{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:.93rem;line-height:1.42;background:var(--surface)}
+.pv b{display:block;font-family:var(--display);font-size:.95rem;font-weight:700}
+.pv .who{display:block;font-size:.76rem;color:var(--muted);margin-bottom:3px}
+.pv.absent{border-style:dashed;background:transparent;color:var(--muted)}
+.pv.absent b{color:var(--fg)}
+.mobj{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:.9rem}
+.mobj .lbl{color:var(--second)}
+.mobj .meta{display:block;margin-top:3px}
 .mnote{border-left:3px solid var(--second);padding:2px 0 2px 11px;font-size:.93rem}
 .mnote .lbl{color:var(--second)}
 .srcs{display:flex;flex-direction:column;gap:3px;font-size:.86rem;color:var(--muted)}
@@ -271,8 +280,8 @@ function flags(s) {
   if (s.returning) out.push(h("span", { class: "flag back", text: "Back" }));
   if (splitsOf(s.coverage).length) out.push(h("span", { class: "flag split", text: "Sources split" }));
   if (s.second_differs) out.push(h("span", { class: "flag second", text: SECOND + " differs" }));
-  if (f.skipped) out.push(h("span", { class: "flag done", text: "Skipped" }));
-  else if (f.liked) out.push(h("span", { class: "flag done", text: "Liked" }));
+  if (f.skipped) out.push(h("span", { class: "flag done", text: "Less like this" }));
+  else if (f.liked) out.push(h("span", { class: "flag done", text: "More like this" }));
   else if (f.read) out.push(h("span", { class: "flag done", text: "Read" }));
   return out.length ? h("div", { class: "flags" }, out) : null;
 }
@@ -514,8 +523,8 @@ function drawLongView() {
     sample ? chatPanel(s, f) : null,
     h("div", { class: "acts" },
       btn(f.read ? "Read ✓" : "Read", f.read, () => save(s, { read: !f.read }), !db || !canWrite),
-      btn(f.liked ? "Liked ✓" : "Like", f.liked, () => save(s, { liked: !f.liked, skipped: false }), !db || !canWrite),
-      btn(f.skipped ? "Skipped ✓" : "Skip", f.skipped, () => save(s, { skipped: !f.skipped, liked: false }), !db || !canWrite),
+      btn(f.liked ? "More like this ✓" : "More like this", f.liked, () => save(s, { liked: !f.liked, skipped: false }), !db || !canWrite),
+      btn(f.skipped ? "Less like this ✓" : "Less like this", f.skipped, () => save(s, { skipped: !f.skipped, liked: false }), !db || !canWrite),
       btn("Discuss", false, () => { const q = document.getElementById("q"); q?.scrollIntoView({ block: "center" }); q?.focus(); }, !sample))
   );
   const q = document.getElementById("q");
@@ -550,8 +559,8 @@ function drawRead() {
     sample ? chatPanel(s, f) : null,
     h("div", { class: "acts" },
       btn(f.read ? "Read ✓" : "Read", f.read, () => save(s, { read: !f.read }), !db || !canWrite),
-      btn(f.liked ? "Liked ✓" : "Like", f.liked, () => save(s, { liked: !f.liked, skipped: false }), !db || !canWrite),
-      btn(f.skipped ? "Skipped ✓" : "Skip", f.skipped, () => save(s, { skipped: !f.skipped, liked: false }), !db || !canWrite),
+      btn(f.liked ? "More like this ✓" : "More like this", f.liked, () => save(s, { liked: !f.liked, skipped: false }), !db || !canWrite),
+      btn(f.skipped ? "Less like this ✓" : "Less like this", f.skipped, () => save(s, { skipped: !f.skipped, liked: false }), !db || !canWrite),
       btn("Discuss", false, () => { const q = document.getElementById("q"); q?.scrollIntoView({ block: "center" }); q?.focus(); }, !sample))
   );
   const q = document.getElementById("q");
@@ -581,13 +590,22 @@ function drawSheet() {
     h("p", { text: s.summary }),
     /* The two readings sit together: Claude's, then the second editor's when it really differs. */
     s.my_read ? h("div", { class: "read" }, h("span", { class: "lbl", text: "So what (Claude's read, not a reported fact)" }), s.my_read,
-      SECOND && s.second_agrees && !s.second_differs ? h("span", { class: "agree", text: SECOND + " read the story too and agrees" }) : null) : null,
+      SECOND && s.second_agrees && !s.second_differs && !s.second_objection ? h("span", { class: "agree", text: SECOND + " read the story too and agrees" }) : null,
+      /* Push-back: even where the second editor agrees, it gives its strongest objection, in its own words. */
+      s.second_objection && !s.second_differs ? h("span", { class: "mobj" }, h("span", { class: "lbl", text: (SECOND || "The second editor") + " agrees, with one objection" }), s.second_objection) : null,
+      s.second_slant?.note ? h("span", { class: "mobj" }, h("span", { class: "lbl", text: (SECOND || "The second editor") + " on this draft's slant" }), s.second_slant.note,
+        s.second_slant.answer ? h("span", { class: "meta", text: "Claude's answer: " + s.second_slant.answer }) : null) : null) : null,
     s.second_differs ? h("div", { class: "read mread" }, h("span", { class: "lbl", text: (SECOND || "The second editor") + "'s read (a second AI, not a reported fact)" }), s.second_differs.note,
       s.second_differs.would_change_mind ? h("div", { class: "meta", text: "What would change its mind: " + s.second_differs.would_change_mind }) : null) : null,
     chart(s.visual),
     s.for_you ? h("div", { class: "foryou" }, h("span", { class: "lbl", text: "For your search" }), s.for_you) : null,
     s.what_happened ? h("p", {}, h("span", { class: "lbl", text: "The detail" }), s.what_happened) : null,
-    s.why_it_matters ? h("p", {}, h("span", { class: "lbl", text: "Background and reactions" }), s.why_it_matters) : null,
+    s.why_it_matters ? h("p", {}, h("span", { class: "lbl", text: s.perspectives?.length ? "Background" : "Background and reactions" }), s.why_it_matters) : null,
+    /* Perspectives by actor: who each side is and what it wants, from the pages read; one card may name a side the coverage leaves out. */
+    s.perspectives?.length ? h("div", { class: "persp" }, h("span", { class: "lbl", text: "Perspectives" }),
+      s.perspectives.map(pv => h("div", { class: "pv" + (pv.absent ? " absent" : "") }, h("b", { text: pv.who }),
+        pv.what || pv.absent || pv.source ? h("span", { class: "who", text: [pv.what, pv.absent ? "not in this coverage" : null, !pv.absent && pv.source ? "via " + pv.source : null].filter(Boolean).join(" · ") }) : null,
+        pv.says))) : null,
     /* Real sources diverging, apart from the two AIs diverging above. */
     h("div", { class: "differ" }, h("span", { class: "lbl", text: "How the sources differ" }),
       h("div", { class: "cov" },
@@ -599,15 +617,15 @@ function drawSheet() {
       c.framing?.length ? h("div", {}, h("span", { class: "sub3", text: "What each leads with" }),
         h("ul", { class: "framing" }, c.framing.map(fr => h("li", {}, h("b", { text: fr.source }), fr.leads_with)))) : null,
       c.blind_spot ? h("p", { class: "blind" }, h("b", { text: "Blind spot: " }), c.blind_spot) : null,
-      !splitsOf(c).length && !c.framing?.length && !c.blind_spot ? h("p", { class: "meta", text: "The sources agree on the facts and lead with the same angle." }) : null),
+      !splitsOf(c).length && !c.framing?.length && !c.blind_spot ? h("p", { class: "meta", text: "The sources agree on the facts." }) : null),
     h("div", { class: "srcs" }, h("span", { class: "lbl", text: "Sources" }),
       (s.sources || []).map(x => h("span", {}, h("a", { href: x.url, target: "_blank", rel: "noopener", text: x.name }),
         " · " + [x.kind, x.country].filter(Boolean).join(", ") + (x.basis && x.basis !== "read" ? " · " + x.basis + " only" : "")))),
     sample ? chatPanel(s, f) : null,
     h("div", { class: "acts" },
       btn(f.read ? "Read ✓" : "Read", f.read, () => save(s, { read: !f.read }), !db || !canWrite),
-      btn(f.liked ? "Liked ✓" : "Like", f.liked, () => save(s, { liked: !f.liked, skipped: false }), !db || !canWrite),
-      btn(f.skipped ? "Skipped ✓" : "Skip", f.skipped, () => save(s, { skipped: !f.skipped, liked: false }), !db || !canWrite),
+      btn(f.liked ? "More like this ✓" : "More like this", f.liked, () => save(s, { liked: !f.liked, skipped: false }), !db || !canWrite),
+      btn(f.skipped ? "Less like this ✓" : "Less like this", f.skipped, () => save(s, { skipped: !f.skipped, liked: false }), !db || !canWrite),
       btn("Discuss", false, () => { const q = document.getElementById("q"); q?.scrollIntoView({ block: "center" }); q?.focus(); }, !sample))
   );
   const q = document.getElementById("q");
@@ -654,8 +672,11 @@ function chatRules(s) {
     + "say in one line that it is saved for the next edition and do not analyse the story.\n\n"
     + "STORY (edition " + E.edition + "): " + s.headline + "\nSummary: " + s.summary
     + "\nThe detail: " + (s.what_happened || "") + "\nBackground and reactions: " + (s.why_it_matters || "")
+    + (s.perspectives?.length ? "\nPerspectives, as the sources report them:\n" + s.perspectives.map(pv => "- " + pv.who + (pv.what ? " (" + pv.what + ")" : "") + (pv.absent ? " [not in the coverage]" : "") + ": " + pv.says).join("\n") : "")
     + "\nThe briefing's read: " + (s.my_read || "")
     + (s.second_differs ? "\nA second model (" + (SECOND || "another model") + ") reads it differently: " + s.second_differs.note : "")
+    + (s.second_objection ? "\nA second model (" + (SECOND || "another model") + ") agrees but objects: " + s.second_objection : "")
+    + (s.second_slant?.note ? "\nA second model (" + (SECOND || "another model") + ") on the draft's slant: " + s.second_slant.note : "")
     + splitsOf(c).map(sp => "\nSources disagree on " + sp.topic + ": " + sp.a.source + " says " + sp.a.says + "; " + sp.b.source + " says " + sp.b.says).join("")
     + (c.framing?.length ? "\nWhat each source leads with: " + c.framing.map(fr => fr.source + ": " + fr.leads_with).join("; ") : "")
     + "\nSources: " + (s.sources || []).map(x => x.name).join(", ")

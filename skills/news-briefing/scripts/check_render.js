@@ -71,6 +71,15 @@ const checks = `
     if (missing.length) { problems++; console.log("  PIECE PROBLEM", p.id, "not on its sheet:", missing.map(x => x.slice(0, 40))); }
     closeSheet(true);
   }
+  for (const { s } of ALL) {
+    const want = [...(s.perspectives || []).flatMap(pv => [pv.who, pv.says]), s.second_objection, s.second_slant && s.second_slant.note].filter(Boolean);
+    if (!want.length) continue;
+    openSheet(s.id);
+    const t = sheet.textContent, missing = want.filter(x => !t.includes(x));
+    if (missing.length) { problems++; console.log("  STORY PROBLEM", s.id, "not on its sheet:", missing.map(x => x.slice(0, 40))); }
+    closeSheet(true);
+  }
+  console.log("perspectives:", ALL.filter(x => (x.s.perspectives || []).length).length, "stories | second editor objections:", ALL.filter(x => x.s.second_objection).length, "| slant notes:", ALL.filter(x => x.s.second_slant).length);
   const noImg = [...ALL.map(x => x.s), ...READS, ...CAREER].filter(s => !s.photo?.src).map(s => s.id);
   if (noImg.length) { problems++; console.log("  NO IMAGE on:", noImg.join(", ")); }
   const order = app.children.filter(c => c && c.tag === "section").map(c => c.attrs["aria-label"]);
