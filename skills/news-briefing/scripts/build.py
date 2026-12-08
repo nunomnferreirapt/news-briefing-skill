@@ -200,6 +200,21 @@ def check(edition: dict) -> list[str]:
             framing = cov.get("framing") or []
             if framing and (len(framing) < 2 or not all(fr.get("source") and fr.get("leads_with") for fr in framing)):
                 problems.append(f"{sid}: framing needs two or more outlets, each with source and leads_with")
+            persp = s.get("perspectives") or []
+            if persp:
+                if not 2 <= len(persp) <= 4:
+                    problems.append(f"{sid}: perspectives needs 2 to 4 actors, or none")
+                if not all(pv.get("who") and pv.get("says") for pv in persp):
+                    problems.append(f"{sid}: each perspective needs who and says")
+                if sum(1 for pv in persp if pv.get("absent")) > 1:
+                    problems.append(f"{sid}: at most one perspective marked absent")
+                if any(not pv.get("absent") and not pv.get("source") for pv in persp):
+                    problems.append(f"{sid}: a perspective that is in the coverage names its source")
+                if framing:
+                    problems.append(f"{sid}: perspectives replaces framing; keep one")
+            slant = s.get("second_slant")
+            if slant and not (slant.get("note") and slant.get("answer")):
+                problems.append(f"{sid}: second_slant needs note and answer")
             problems += repeats(sid, s)
     problems += check_pieces(edition, seen)
     problems += check_voices(edition)

@@ -37,7 +37,7 @@ flowchart TB
     S --> R0
     N -. "builds only; your next run publishes" .-> R0
     B --> P["One private page: front page, stories, essays, long view"]:::out
-    P --> T(["You read, like, skip, ask"]):::human
+    P --> T(["You read, tap more or less like this, ask"]):::human
     T -. "taps feed the next run" .-> R0
 
     classDef sys fill:#1f3a5f,stroke:#7aa2d8,color:#ffffff
@@ -52,7 +52,7 @@ flowchart TB
 2. **Research.** One Claude subagent per section searches and reads the pages in parallel, about 25 candidates in all. A fact goes on the page only from a page read in that run; a story known only from a headline or a digest says so. Every story gets a photo from a page that was read, never a generated one.
 3. **Mistral, blind.** Mistral searches the news on its own before it sees Claude's list, so its picks are not anchored on Claude's. Stories only Mistral found are checked against a second source.
 4. **Merge.** A topic covered in the last seven days is held back unless something significant changed: a deal signed or collapsed, a vote, a ruling, a resignation. Engaged tags get fuller treatment; skipped ones shrink to a one-line brief, but a major story always runs.
-5. **Selection and draft checks.** Mistral drops, ranks and flags. Claude follows it where its reason holds and overrules it where it does not, and records both. A flag counts only if it cites a source excerpt. Each story leads with "So what": Claude's position on what it changes and what would prove it wrong, kept apart from the facts below it, with the second model's read right under it when it differs. Below come only the facts the summary leaves out, the background, and how the sources differ: splits on facts, what each outlet leads with, and who is not covering it. The build flags any part that repeats the summary.
+5. **Selection and draft checks.** Mistral drops, ranks and flags. Claude follows it where its reason holds and overrules it where it does not, and records both. A flag counts only if it cites a source excerpt. Each story leads with "So what": Claude's position on what it changes and what would prove it wrong, kept apart from the facts below it, with the second model's read right under it when it differs. The second model is told that Claude wrote the draft and checks it for slant; where it agrees, it still gives its strongest objection, and the page shows that and any slant note in its own words. Below come only the facts the summary leaves out, the background, perspectives on a story with sides (one card per actor: who it is, what it wants or how it reads the result, and the source; one card may name a side the coverage leaves out), and how the sources differ: splits on facts and who is not covering it. The build flags any part that repeats the summary.
 6. **Worth reading.** One to three new essays from writers you chose, each read whole and boiled down to a few takeaways, a quote checked word for word, and the case where you should open the original. Claude and Mistral each read the essay blind, then compare notes; Mistral's view stays on the page in its own words. A link you paste into the Inbox goes first.
 7. **The long view.** One analysis piece per edition. Claude and Mistral each answer the same question blind from the same evidence pack, then reply once. The page shows Claude's argument, a few quotes from the published analysis behind it (each checked word for word, with what the speaker has at stake), Mistral's position in its own words, and one call that could turn out wrong, with a date.
 8. **Build and publish.** `build.py` turns the edition file into the page, with the press photos shrunk and stored beside it; `check_render.js` opens every story in a stand-in browser before anything is published to the fixed private link.
@@ -93,7 +93,7 @@ claude
 Then type `/news-briefing` (or `/news-briefing:news-briefing` if another skill already uses that name).
 
 - **First run.** It creates `news-briefing/` in that folder from the plugin's templates, then asks a handful of questions: who you are in one line, your beats, your countries, an optional local scene, whether you are job hunting, which essay writers, and an optional second model. Then it writes `settings.md`, trims `sources.md` to your countries, and makes the first edition. It publishes one private page and writes its link into `news-briefing/state/CURRENT.md`.
-- **Every later run** updates the same link. Open it on your phone, tap Read, Like or Skip, ask questions under a story, and pick the next long-view question if you want to. The next run reads all of it.
+- **Every later run** updates the same link. Open it on your phone, tap Read, More like this or Less like this, ask questions under a story, and pick the next long-view question if you want to. The next run reads all of it.
 - **Settings** stay yours: edit `news-briefing/settings.md` and `news-briefing/sources.md` at any time. To add or drop an essay writer, edit the Worth reading table in `sources.md`. To have a single piece judged without following its publisher, paste the link under "Inbox" in `sources.md` (or in Discuss): the next edition reads it whole and puts it first if it qualifies.
 
 ## Three things to try
@@ -125,7 +125,7 @@ To remove it, ask Claude Code to "uninstall the nightly run" (it runs `news-brie
 
 - **Runs:** the plugin's own commands (`news-briefing-build`, `news-briefing-tally`, `news-briefing-render`, `news-briefing-second`, `news-briefing-setup`, and the nightly installer and uninstaller): Python and shell scripts, plus one Node script for the render check. They need nothing beyond Python and Node themselves and install nothing. `news-briefing-second` runs the second-model command you wrote in `settings.md`, if you set one. There are no hooks and no MCP server.
 - **Fetches:** Claude searches the web and reads public news pages and essays. `build.py` opens each story's page and downloads its photo from that page or from the image server it points to. No code is downloaded.
-- **Sends:** to Anthropic, the same as any Claude Code session. The page is published as a private Artifact in your own claude.ai account, and it saves there what you do on it: which stories you open and for how long, your Read, Like and Skip taps, your Discuss messages, and the long-view question you pick. To a second model, only if you set one: public news text, essay text, your one-line reader description, the names and scope of your sections, and the long-view question. Nothing is sent to me.
+- **Sends:** to Anthropic, the same as any Claude Code session. The page is published as a private Artifact in your own claude.ai account, and it saves there what you do on it: which stories you open and for how long, your Read, More like this and Less like this taps, your Discuss messages, and the long-view question you pick. To a second model, only if you set one: public news text, essay text, your one-line reader description, the names and scope of your sections, and the long-view question. Nothing is sent to me.
 - **Writes:** only in the `news-briefing/` folder of the project you run it from.
 - **Only if you install the nightly run:** one file, `~/Library/LaunchAgents/local.news-briefing.<folder>.plist`, which starts Claude Code (`claude -p`) once a day and keeps the Mac awake while it runs, for up to two hours. Nobody is there to answer questions, so that run works from a fixed list of what it may do (`--permission-mode dontAsk`): search and read the web; read your briefing folder and Claude Code's plugin folder (`~/.claude/plugins/`); edit files only in `news-briefing/state/` and `news-briefing/out/`; and run the plugin's four build commands plus `ls` and `mkdir`. The build command writes the page to `news-briefing/site/` and thumbnails to `news-briefing/cache/`, and `news-briefing-second` runs your second-model command. Anything else is refused without asking, except what your own Claude Code settings already allow. It changes no Claude Code settings file, and the uninstaller removes the launchd file.
 
@@ -148,9 +148,9 @@ To remove it, ask Claude Code to "uninstall the nightly run" (it runs `news-brie
 
 Every tap is saved on the page. At the start of each run, `tally.py` rebuilds every standing from scratch, for stories and essays alike:
 
-- **Engaged:** the latest story was read for 30 seconds or more, liked or discussed. Full cards and first claim on borderline slots.
+- **Engaged:** the latest story was read for 30 seconds or more, marked More like this, or discussed. Full cards and first claim on borderline slots.
 - **Cooling:** passed over once. Shorter cards.
-- **Skipped:** a Skip, or passed over twice. One-line briefs.
+- **Skipped:** a Less like this, or passed over twice. One-line briefs.
 
 Only the last three stories count, so one read brings a tag back. An edition you never opened counts for nothing. A Discuss message like "less of the polls" is a request for the next run. Your notes in `preferences.md` overrule the counts, and the day's major stories run regardless.
 

@@ -12,16 +12,16 @@ matches it with its saved row, then scores two tables in state/preferences.md:
   Angles  what kind of story it is (policy, deal, research ...)
 
 Signals per story, strongest first:
-  skipped    the reader tapped Skip
+  skipped    the reader tapped Less like this (labelled Skip in older pages)
   discussed  they asked a question
-  liked      they tapped Like
+  liked      they tapped More like this (labelled Like in older pages)
   dwell      seconds the story stayed open (30 s or more counts as reading)
   read       they tapped Read (alone it is weak: many readers tap it on everything)
   passed     they used that edition (tapped anything in it) but did nothing with this story
 An edition they never touched teaches nothing: they were away, not uninterested.
 
 Standing, from the last three stories of that tag or angle in editions they used:
-  skipped   a Skip among them, or passed over twice
+  skipped   a Less like this among them, or passed over twice
   cooling   passed over once
   engaged   the most recent one was read for real, liked or discussed, or half of them were
   neutral   otherwise
